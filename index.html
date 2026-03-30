@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ReelSnatch — Instagram Reels Downloader</title>
+
+<!-- ============================================================
+     GOOGLE ADSENSE PLACEHOLDER
+     Replace ca-pub-XXXXXXXXXXXXXXXX with your AdSense publisher ID
+     Uncomment the block below after approval
+     ============================================================
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  /* ─── RESET & BASE ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #080b14;
+    --surface:   #0e1220;
+    --glass:     rgba(255,255,255,0.04);
+    --border:    rgba(255,255,255,0.08);
+    --accent:    #e1306c;
+    --accent2:   #f77737;
+    --accent3:   #833ab4;
+    --text:      #f0f0f0;
+    --muted:     #6b7280;
+    --success:   #22c55e;
+    --error:     #ef4444;
+    --radius:    16px;
+    --glow:      0 0 40px rgba(225,48,108,0.25);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── ANIMATED BG MESH ──────────────────────────────────────── */
+  .bg-mesh {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(131,58,180,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(225,48,108,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(247,119,55,0.08) 0%, transparent 70%);
+    animation: meshShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes meshShift {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0.7; transform: scale(1.05); }
+  }
+
+  /* ─── NOISE OVERLAY ─────────────────────────────────────────── */
+  .noise {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  /* ─── WRAPPER ────────────────────────────────────────────────── */
+  .wrapper {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  /* ─── HEADER ─────────────────────────────────────────────────── */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.7s ease both;
+  }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 6px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .logo-badge span { color: var(--accent); }
+  h1 {
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 70%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  .tagline {
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 400;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  /* ─── ADSENSE TOP BANNER PLACEHOLDER ────────────────────────── */
+  /*
+  .ad-banner-top {
+    width: 100%; max-width: 728px;
+    height: 90px;
+    background: rgba(255,255,255,0.03);
+    border: 1px dashed rgba(255,255,255,0.1);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 12px;
+    margin-bottom: 32px;
+    font-family: 'DM Mono', monospace;
+  }
+  */
+
+  /* ─── API KEY NOTICE ─────────────────────────────────────────── */
+  .notice-bar {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: rgba(247,119,55,0.08);
+    border: 1px solid rgba(247,119,55,0.25);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    max-width: 680px; width: 100%;
+    margin-bottom: 28px;
+    font-size: 13px;
+    color: #f0c080;
+    font-family: 'DM Mono', monospace;
+    line-height: 1.6;
+    animation: fadeDown 0.8s ease 0.1s both;
+  }
+  .notice-bar svg { flex-shrink: 0; margin-top: 2px; }
+  .notice-bar a { color: var(--accent2); text-decoration: underline; }
+
+  /* ─── API KEY INPUT ──────────────────────────────────────────── */
+  .api-key-section {
+    max-width: 680px; width: 100%;
+    margin-bottom: 24px;
+    animation: fadeDown 0.8s ease 0.15s both;
+  }
+  .api-key-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .api-key-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); }
+  .api-key-row {
+    display: flex; gap: 8px;
+  }
+  .api-key-row input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-key-row input:focus { border-color: var(--accent3); }
+  .api-key-row input::placeholder { color: var(--muted); }
+  .btn-save-key {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+  .btn-save-key:hover { background: rgba(255,255,255,0.08); border-color: var(--accent3); }
+  .key-status {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+    height: 16px;
+  }
+  .key-status.ok { color: var(--success); }
+  .key-status.err { color: var(--error); }
+
+  /* ─── CARD ───────────────────────────────────────────────────── */
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 32px;
+    max-width: 680px; width: 100%;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5), var(--glow);
+    animation: fadeDown 0.9s ease 0.2s both;
+  }
+
+  /* ─── INPUT GROUP ────────────────────────────────────────────── */
+  .input-group {
+    position: relative;
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+  }
+  .input-icon {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none; z-index: 2;
+  }
+  #reelUrl {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid var(--border);
+    border-right: none;
+    border-radius: var(--radius) 0 0 var(--radius);
+    padding: 16px 16px 16px 48px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.25s, background 0.25s;
+  }
+  #reelUrl:focus {
+    border-color: var(--accent);
+    background: rgba(225,48,108,0.05);
+  }
+  #reelUrl::placeholder { color: var(--muted); }
+
+  /* ─── BUTTON ─────────────────────────────────────────────────── */
+  #dlBtn {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--accent3), var(--accent), var(--accent2));
+    border: none;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 28px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  #dlBtn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.15));
+    opacity: 0; transition: opacity 0.2s;
+  }
+  #dlBtn:hover::after { opacity: 1; }
+  #dlBtn:hover { transform: translateY(-1px); }
+  #dlBtn:active { transform: translateY(0); opacity: 0.9; }
+  #dlBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ─── PASTE HELPER ───────────────────────────────────────────── */
+  .paste-hint {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .hint-chip {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .hint-chip:hover { color: var(--text); border-color: var(--accent); }
+
+  /* ─── STATUS / RESULT AREA ───────────────────────────────────── */
+  #statusArea { display: none; }
+  #resultArea { display: none; margin-top: 28px; }
+
+  /* ─── LOADER ─────────────────────────────────────────────────── */
+  .loader-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+    padding: 32px 0;
+  }
+  .spinner {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent3);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    animation: pulse 1.5s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ─── ERROR BOX ──────────────────────────────────────────────── */
+  .error-box {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    color: #fca5a5;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .error-box svg { flex-shrink: 0; margin-top: 2px; color: var(--error); }
+
+  /* ─── RESULT CARD ────────────────────────────────────────────── */
+  .result-inner {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+
+  .result-media {
+    position: relative;
+    width: 100%;
+    background: #000;
+    aspect-ratio: 9/16;
+    max-height: 340px;
+    overflow: hidden;
+  }
+  .result-media video,
+  .result-media img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+  }
+  .result-media .play-overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.35);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .result-media .play-overlay:hover { background: rgba(0,0,0,0.2); }
+  .play-circle {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+
+  .result-info {
+    padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .result-meta {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .meta-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    color: #fff;
+  }
+  .result-title {
+    font-size: 14px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    word-break: break-all;
+  }
+
+  .download-options {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .btn-dl {
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    transition: transform 0.15s, opacity 0.15s;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-dl:hover { transform: translateY(-2px); opacity: 0.9; }
+  .btn-dl:active { transform: translateY(0); }
+  .btn-dl.primary {
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(225,48,108,0.35);
+  }
+  .btn-dl.secondary {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* ─── DIVIDER ────────────────────────────────────────────────── */
+  .divider {
+    display: flex; align-items: center; gap: 14px;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 32px 0 20px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── HOW TO USE ─────────────────────────────────────────────── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .step-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: border-color 0.2s;
+  }
+  .step-card:hover { border-color: rgba(225,48,108,0.3); }
+  .step-num {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .step-text {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ─── FOOTER ─────────────────────────────────────────────────── */
+  footer {
+    margin-top: auto; padding-top: 40px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    text-align: center;
+    animation: fadeDown 1s ease 0.4s both;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ─── POPUP AD PLACEHOLDER ───────────────────────────────────── */
+  /*
+  #popupAd {
+    display: none;
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,0.7);
+    align-items: center; justify-content: center;
+  }
+  #popupAd.active { display: flex; }
+  .popup-inner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 360px; padding: 32px;
+    text-align: center; position: relative;
+  }
+  .popup-close {
+    position: absolute; top: 12px; right: 16px;
+    background: none; border: none; color: var(--muted);
+    font-size: 22px; cursor: pointer;
+  }
+  // To show popup: document.getElementById('popupAd').classList.add('active');
+  // To close: document.getElementById('popupAd').classList.remove('active');
+  */
+
+  /* ─── ANIMATIONS ─────────────────────────────────────────────── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ─── RESPONSIVE ─────────────────────────────────────────────── */
+  @media (max-width: 520px) {
+    .card { padding: 24px 18px; }
+    #dlBtn { padding: 16px 18px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="noise"></div>
+
+<!-- ─── POPUP AD PLACEHOLDER (uncomment to activate) ────────────────
+<div id="popupAd">
+  <div class="popup-inner">
+    <button class="popup-close" onclick="document.getElementById('popupAd').classList.remove('active')">×</button>
+    <p style="color:var(--muted);font-family:'DM Mono',monospace;font-size:13px;">[ Advertisement ]</p>
+    <p style="color:var(--muted);font-size:12px;margin-top:8px;">Your ad network code here</p>
+  </div>
+</div>
+───────────────────────────────────────────────────────────────── -->
+
+<div class="wrapper">
+
+  <header>
+    <div class="logo-badge"><span>▶</span> ReelSnatch</div>
+    <h1>Instagram Reels<br>Downloader</h1>
+    <p class="tagline">// no watermark &nbsp;·&nbsp; no login &nbsp;·&nbsp; free forever</p>
+  </header>
+
+  <!-- ─── ADSENSE TOP BANNER (uncomment after approval) ─────────────────────
+  <div class="ad-banner-top">
+    <ins class="adsbygoogle"
+         style="display:inline-block;width:728px;height:90px"
+         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+         data-ad-slot="XXXXXXXXXX"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+  ─────────────────────────────────────────────────────────────────────────── -->
+
+  <!-- STEP 0 — API KEY SETUP -->
+  <div class="notice-bar">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z"/></svg>
+    <span>
+      This tool uses <strong>RapidAPI — Instagram Downloader API</strong>.<br>
+      Get a free key (500 req/mo) at
+      <a href="https://rapidapi.com/ytjar/api/instagram-downloader-download-instagram-videos-stories1" target="_blank" rel="noopener">rapidapi.com</a>
+      → Subscribe (free tier) → copy your <code>X-RapidAPI-Key</code> → paste below.
+    </span>
+  </div>
+
+  <div class="api-key-section">
+    <div class="api-key-label"><span class="dot"></span> Your RapidAPI Key</div>
+    <div class="api-key-row">
+      <input type="password" id="apiKeyInput" placeholder="Paste your X-RapidAPI-Key here…" autocomplete="off" />
+      <button class="btn-save-key" onclick="saveKey()">Save Key</button>
+    </div>
+    <div class="key-status" id="keyStatus"></div>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+
+    <div class="paste-hint">
+      <span class="hint-chip" onclick="pasteFromClipboard()">📋 Paste from clipboard</span>
+      <span class="hint-chip">Works with /reel/ and /p/ links</span>
+    </div>
+
+    <div class="input-group">
+      <svg class="input-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+      </svg>
+      <input type="url" id="reelUrl" placeholder="https://www.instagram.com/reel/ABC123xyz/" />
+      <button id="dlBtn" onclick="handleDownload()">Download Now</button>
+    </div>
+
+    <!-- STATUS AREA -->
+    <div id="statusArea"></div>
+
+    <!-- RESULT AREA -->
+    <div id="resultArea"></div>
+
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div style="max-width:680px;width:100%;margin-top:48px;animation:fadeDown 1s ease 0.3s both">
+    <div class="divider">How it works</div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-text">Paste your free RapidAPI key (one-time setup)</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-text">Copy any public Instagram Reel or Post URL</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-text">Paste the URL &amp; click "Download Now"</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-text">Preview &amp; download the MP4 — no watermark</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ADSENSE BOTTOM BANNER (uncomment after approval) ──────────────────
+  <div style="margin-top:40px;">
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+         data-ad-slot="XXXXXXXXXX"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+  ─────────────────────────────────────────────────────────────────────────── -->
+
+  <footer>
+    <p>ReelSnatch &copy; 2025 &nbsp;·&nbsp; For personal &amp; educational use only</p>
+    <p style="margin-top:6px;font-size:11px;">We do not store any videos. Powered by RapidAPI.</p>
+  </footer>
+
+</div>
+
+<script>
+/* ================================================================
+   REELSNATCH — Core Logic
+   API: Instagram Downloader API on RapidAPI
+   Endpoint: GET https://instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com/get-info-rapidapi
+   Param: url=<instagram_url>
+   Docs: https://rapidapi.com/ytjar/api/instagram-downloader-download-instagram-videos-stories1
+================================================================ */
+
+const STORAGE_KEY = 'reelsnatch_rapidapi_key';
+const API_HOST    = 'instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com';
+const API_URL     = `https://${API_HOST}/get-info-rapidapi`;
+
+/* ── Key Management ──────────────────────────────────────────── */
+function saveKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  const st = document.getElementById('keyStatus');
+  if (!k || k.length < 20) {
+    st.textContent = '✗ Key looks too short — paste the full key';
+    st.className = 'key-status err';
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, k);
+  st.textContent = '✓ Key saved!';
+  st.className = 'key-status ok';
+}
+
+function getKey() {
+  return localStorage.getItem(STORAGE_KEY) || '';
+}
+
+/* Pre-fill key if already saved */
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = getKey();
+  if (saved) {
+    document.getElementById('apiKeyInput').value = saved;
+    const st = document.getElementById('keyStatus');
+    st.textContent = '✓ Key loaded from storage';
+    st.className = 'key-status ok';
+  }
+});
+
+/* ── Clipboard paste ─────────────────────────────────────────── */
+async function pasteFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) document.getElementById('reelUrl').value = text.trim();
+  } catch {
+    document.getElementById('reelUrl').focus();
+  }
+}
+
+/* ── URL Validation ──────────────────────────────────────────── */
+function isValidInstagramUrl(url) {
+  return /instagram\.com\/(reel|p|tv)\/[A-Za-z0-9_\-]+/i.test(url);
+}
+
+/* ── UI helpers ──────────────────────────────────────────────── */
+function showLoading() {
+  const s = document.getElementById('statusArea');
+  s.style.display = 'block';
+  s.innerHTML = `
+    <div class="loader-wrap">
+      <div class="spinner"></div>
+      <div class="loader-text">Fetching reel info…</div>
+    </div>`;
+  document.getElementById('resultArea').style.display = 'none';
+}
+
+function showError(msg) {
+  const s = document.getElementById('statusArea');
+  s.style.display = 'block';
+  s.innerHTML = `
+    <div class="error-box">
+      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <span>${msg}</span>
+    </div>`;
+  document.getElementById('resultArea').style.display = 'none';
+}
+
+function clearStatus() {
+  const s = document.getElementById('statusArea');
+  s.style.display = 'none';
+  s.innerHTML = '';
+}
+
+/* ── Render Result ───────────────────────────────────────────── */
+function showResult({ videoUrl, thumbUrl, originalUrl }) {
+  clearStatus();
+  const r = document.getElementById('resultArea');
+  r.style.display = 'block';
+
+  const thumb = thumbUrl
+    ? `<img src="${escHtml(thumbUrl)}" alt="Reel thumbnail" loading="lazy" />`
+    : '';
+
+  r.innerHTML = `
+    <div class="result-inner">
+      ${thumbUrl ? `<div class="result-media">${thumb}</div>` : ''}
+      <div class="result-info">
+        <div class="result-meta">
+          <span class="meta-badge">✓ Ready</span>
+        </div>
+        <div class="result-title">Source: ${escHtml(originalUrl.slice(0, 60))}…</div>
+        <div class="download-options">
+          <a class="btn-dl primary" href="${escHtml(videoUrl)}" download="reel.mp4" target="_blank" rel="noopener">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Download MP4
+          </a>
+          <button class="btn-dl secondary" onclick="copyToClipboard('${escHtml(videoUrl)}')">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+            </svg>
+            Copy Link
+          </button>
+        </div>
+        <p style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">
+          If "Download MP4" opens in a new tab instead of downloading,<br>right-click the button → "Save link as…"
+        </p>
+      </div>
+    </div>`;
+
+  /* ── POPUP AD TRIGGER (uncomment to activate) ──
+  setTimeout(() => {
+    document.getElementById('popupAd').classList.add('active');
+  }, 1500);
+  ─────────────────────────────────────────────── */
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Direct video link copied to clipboard!');
+  }).catch(() => {
+    prompt('Copy this link:', text);
+  });
+}
+
+/* ── Main Download Handler ───────────────────────────────────── */
+async function handleDownload() {
+  const rawUrl  = document.getElementById('reelUrl').value.trim();
+  const apiKey  = getKey();
+  const btn     = document.getElementById('dlBtn');
+
+  /* Validate key */
+  if (!apiKey) {
+    showError('⚠️ Please enter and save your RapidAPI key first (see the field above the card).');
+    return;
+  }
+
+  /* Validate URL */
+  if (!rawUrl) {
+    showError('Please paste an Instagram Reel or Post URL.');
+    return;
+  }
+  if (!isValidInstagramUrl(rawUrl)) {
+    showError(
+      '❌ <strong>Invalid URL</strong> — Make sure it looks like:<br>' +
+      '<code style="font-family:\'DM Mono\',monospace;font-size:12px;">https://www.instagram.com/reel/ABC123xyz/</code>'
+    );
+    return;
+  }
+
+  btn.disabled = true;
+  showLoading();
+
+  try {
+    const endpoint = `${API_URL}?url=${encodeURIComponent(rawUrl)}`;
+
+    const resp = await fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        'X-RapidAPI-Key':  apiKey,
+        'X-RapidAPI-Host': API_HOST,
+      },
+    });
+
+    /* ── Handle HTTP errors ── */
+    if (resp.status === 401 || resp.status === 403) {
+      showError('❌ <strong>Invalid API Key</strong> — Check your RapidAPI key and try again.');
+      return;
+    }
+    if (resp.status === 429) {
+      showError('⏳ <strong>Rate limit hit</strong> — You\'ve exceeded the free tier quota. Upgrade your RapidAPI plan or wait until quota resets.');
+      return;
+    }
+    if (!resp.ok) {
+      showError(`❌ API returned HTTP ${resp.status}. Try again in a moment.`);
+      return;
+    }
+
+    let data;
+    try { data = await resp.json(); }
+    catch { showError('❌ Could not parse API response. The API may be temporarily unavailable.'); return; }
+
+    /* ── RapidAPI "instagram-downloader-download-instagram-videos-stories1" response structure ──
+       data.Type == "video"
+       data.media  = direct MP4 URL   (primary)
+       data.thumbnail = thumb URL
+       Some responses wrap in data.data or data.result — handle both.
+    ── */
+    const payload = data?.data ?? data?.result ?? data ?? {};
+
+    /* Try to find the video URL in common response shapes */
+    let videoUrl =
+      payload?.video_url   ||   // shape A
+      payload?.media       ||   // shape B
+      payload?.url         ||   // shape C
+      (Array.isArray(payload?.video) ? payload.video[0]?.url : null) || // shape D
+      (Array.isArray(payload?.medias) ? payload.medias.find(m=>m?.url?.includes('.mp4'))?.url : null) || // shape E
+      null;
+
+    let thumbUrl =
+      payload?.thumbnail   ||
+      payload?.thumbnail_url ||
+      payload?.cover       ||
+      null;
+
+    /* Handle private / not found */
+    if (!videoUrl && (data?.message || data?.error || payload?.error)) {
+      const msg = data?.message || data?.error || payload?.error || 'Unknown error';
+      if (/private/i.test(msg))  { showError('🔒 <strong>Private account</strong> — This reel belongs to a private account. Only the account owner can access it.'); return; }
+      if (/not found/i.test(msg)){ showError('🔍 <strong>Not found</strong> — The reel may have been deleted or the URL is incorrect.'); return; }
+      showError(`❌ API error: ${msg}`);
+      return;
+    }
+
+    if (!videoUrl) {
+      showError(
+        '❌ <strong>Could not extract video</strong>.<br>' +
+        'Possible reasons: private account, deleted post, or unsupported content type.<br>' +
+        '<small style="font-size:11px;color:var(--muted);">Debug: ' + JSON.stringify(data).slice(0,200) + '</small>'
+      );
+      return;
+    }
+
+    showResult({ videoUrl, thumbUrl, originalUrl: rawUrl });
+
+  } catch (err) {
+    if (err?.name === 'TypeError' && err.message.includes('fetch')) {
+      showError('🌐 <strong>Network error</strong> — Check your internet connection.');
+    } else {
+      showError(`❌ Unexpected error: ${err.message}`);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* Allow Enter key in URL field */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('reelUrl').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleDownload();
+  });
+  document.getElementById('apiKeyInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveKey();
+  });
+});
+</script>
+
+</body>
+</html>
